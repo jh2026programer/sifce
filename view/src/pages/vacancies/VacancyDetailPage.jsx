@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import * as vacanciesApi from '../../api/vacancies';
 import * as applicationsApi from '../../api/applications';
+import * as agentesApi from '../../api/agentes';
 import Loading from '../../components/Loading.jsx';
 import Alert from '../../components/Alert.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -103,6 +104,53 @@ function ApplicationsTab({ vacancyId, selected, setSelected }) {
   );
 }
 
+// Agente Planificador (deliberativo): su plan para esta vacante.
+function AgentPlanCard({ vacancyId }) {
+  const [plan, setPlan] = useState(undefined);
+  const [error, setError] = useState('');
+  const [trabajando, setTrabajando] = useState(false);
+
+  useEffect(() => {
+    agentesApi.getPlanVacante(vacancyId).then(setPlan).catch((e) => setError(e.message));
+  }, [vacancyId]);
+
+  const deliberar = async () => {
+    setTrabajando(true); setError('');
+    try {
+      await agentesApi.deliberar(vacancyId);
+      setPlan(await agentesApi.getPlanVacante(vacancyId));
+    } catch (e) { setError(e.message); } finally { setTrabajando(false); }
+  };
+
+  return (
+    <div className="card">
+      <div className="section-title-row">
+        <h3 style={{ margin: 0 }}>Recomendación del agente Planificador</h3>
+        <button type="button" className="btn btn-outline btn-sm" disabled={trabajando} onClick={deliberar}>
+          {trabajando ? 'Deliberando…' : 'Pedirle que delibere ahora'}
+        </button>
+      </div>
+      {error && <Alert type="error">{error}</Alert>}
+      {plan === undefined ? <Loading /> : !plan ? (
+        <p className="muted" style={{ marginBottom: 0 }}>El agente todavía no ha deliberado sobre esta vacante.</p>
+      ) : (
+        <>
+          <div className="intention-box" style={{ marginTop: 10 }}>
+            <strong>{plan.intencion.titulo}</strong>
+            <ol>{plan.intencion.pasos.map((p) => <li key={p}>{p}</li>)}</ol>
+            {plan.resultadoAccion && <p style={{ margin: '6px 0 0' }}><strong>Resultado:</strong> {plan.resultadoAccion}</p>}
+          </div>
+          <p style={{ marginTop: 10 }}>{plan.explicacion}</p>
+          <p className="muted" style={{ fontSize: '0.78rem', marginBottom: 0 }}>
+            Evaluó {plan.opciones.filter((o) => o.aplicable).length} estrategias a las {new Date(plan.fecha).toLocaleTimeString('es-CO')}.
+            {' '}<Link to="/agentes">Ver cómo decidió</Link>. Es una recomendación: la decisión es del reclutador.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function RankingTab({ vacancyId }) {
   const [ranking, setRanking] = useState(null);
   const [error, setError] = useState('');
@@ -115,6 +163,7 @@ function RankingTab({ vacancyId }) {
   if (!ranking) return <Loading />;
 
   return (
+    <>
     <div className="card">
       <h3>Ranking por compatibilidad (RF10)</h3>
       {ranking.length === 0 ? (
@@ -151,6 +200,8 @@ function RankingTab({ vacancyId }) {
         </p>
       )}
     </div>
+    <AgentPlanCard vacancyId={vacancyId} />
+    </>
   );
 }
 

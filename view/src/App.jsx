@@ -32,6 +32,7 @@ import MyApplicationsPage from './pages/candidate/MyApplicationsPage.jsx';
 
 import ApplicationDetailPage from './pages/ApplicationDetailPage.jsx';
 import DataMiningPage from './pages/DataMiningPage.jsx';
+import AgentsPage from './pages/AgentsPage.jsx';
 
 function withLayout(element) {
   return <AppLayout>{element}</AppLayout>;
@@ -52,6 +53,10 @@ export default function App() {
       <Route
         path="/mineria"
         element={<ProtectedRoute roles={['superadmin', 'company_admin', 'recruiter']}>{withLayout(<DataMiningPage />)}</ProtectedRoute>}
+      />
+      <Route
+        path="/agentes"
+        element={<ProtectedRoute roles={['superadmin', 'company_admin', 'recruiter']}>{withLayout(<AgentsPage />)}</ProtectedRoute>}
       />
       <Route path="/applications/:id" element={<ProtectedRoute>{withLayout(<ApplicationDetailPage />)}</ProtectedRoute>} />
 

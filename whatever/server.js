@@ -6,6 +6,7 @@ const config = require('./config/env');
 const app = require('./app');
 const aiProvider = require('./services/ai/aiProvider');
 const { completarPrediccionesPendientes } = require('./services/compatibilityService');
+const agentes = require('./agentes');
 
 app.listen(config.port, () => {
   // Minería de datos: asegura la columna de predicción y calcula la de las
@@ -18,6 +19,19 @@ app.listen(config.port, () => {
     .catch((err) => {
       // eslint-disable-next-line no-console
       console.warn(`[SIFCE] No se pudieron completar las predicciones pendientes: ${err.message}`);
+    });
+
+  // Agentes de IA: crea sus tablas si faltan y enciende sus relojes.
+  agentes.iniciar()
+    .then((activos) => {
+      // eslint-disable-next-line no-console
+      console.log(activos
+        ? '[SIFCE] Agentes de IA activos: Planificador de vacantes (deliberativo) y Calibrador de criterios (adaptativo).'
+        : '[SIFCE] Agentes de IA en pausa (AGENTES_ACTIVOS=false): se pueden ejecutar a mano desde "Agentes de IA".');
+    })
+    .catch((err) => {
+      // eslint-disable-next-line no-console
+      console.warn(`[SIFCE] No se pudieron iniciar los agentes de IA: ${err.message}`);
     });
 
   // eslint-disable-next-line no-console

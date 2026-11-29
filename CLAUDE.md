@@ -103,7 +103,7 @@ Tablas: `companies`, `users` (con `failed_login_attempts`, `locked_until`), `log
 
 ## 9. Pendientes y limitaciones conocidas
 
-- Pruebas automáticas: 125 de la API (`whatever/tests/`) + 25 de los microservicios (`microservicios/tests/`), Jest + Supertest, `npm test` corre ambas; sin pruebas automáticas de la interfaz ni E2E.
+- Pruebas automáticas: 139 de la API (`whatever/tests/`) + 25 de los microservicios (`microservicios/tests/`), Jest + Supertest, `npm test` corre ambas; sin pruebas automáticas de la interfaz ni E2E.
 - Sin migraciones de BD.
 - Desplegado solo en el PC del usuario con Docker Swarm (no en la nube). HTTPS no configurado.
 - No probado con servicios reales: reCAPTCHA, SMTP, pruebas de carga, multi-navegador.
@@ -142,6 +142,16 @@ Pedido del curso: proceso completo de minería (1 recolección, 2 depuración, 3
 - `entrenar_modelo.js`: misma depuración en Node, análisis, regresión logística (70/30, exactitud 83,9 %, AUC 0,865) y k-Means k=4 → `whatever/services/mineria/modelo_seleccion.json` (versionado). `codificacion.js` es compartido por el entrenamiento y la API.
 - **Predicción automática** (2026-11-22): al completar el análisis de IA, `compatibilityService.guardarPrediccion` calcula la probabilidad de selección con el modelo y la guarda en `ai_analysis_results.selection_prediction` (JSONB). Edad y salario aspirado no existen en SIFCE → valores desconocidos = neutros (NaN → media en `mineriaService.predecir`). Al arrancar, `completarPrediccionesPendientes` agrega la columna (ALTER ... IF NOT EXISTS, no hay migraciones) y calcula las faltantes. Se ve en el ranking (`selection_probability`) y en el detalle (solo reclutador/admin; al candidato se le quita). **Minería en vivo**: `POST /mineria/ejecutar` corre `generar_dataset.js` + `entrenar_modelo.js` (~16 s) y recarga el modelo; 503 en Docker; nodemon ignora `modelo_seleccion.json` para no reiniciar a mitad. Guion de la exposición: `mineria-datos/GUIA_PRESENTACION.md`. Diagrama de Orange: `mineria-datos/diagrama_mineria_sifce.ows` (Unique (1) después de Impute: Orange no une duplicados con vacíos; Impute trae *Don't impute* por defecto; Tree no binario por `cargo` con 22 valores).
 - SIFCE: `GET /api/v1/mineria/resumen` y `POST /api/v1/mineria/prediccion` (superadmin, company_admin, recruiter; datos sintéticos, no rompen el aislamiento). Página `view/src/pages/DataMiningPage.jsx` (`/mineria`, menú "Minería de datos"): pestañas Depuración, Análisis, Modelo y perfiles, Predecir candidato. Pruebas en `whatever/tests/mineria.test.js`.
+
+## 14. Agentes de IA (2026-11-28)
+
+Pedido del curso: agentes de software "muy buenos" según las diapositivas del profesor (autonomía = percepción + toma de decisiones + ejecución; inteligencia, interacción, proactividad; tipos reactivo / deliberativo / adaptativo / móvil). El usuario eligió **2: deliberativo + adaptativo**, en Node.js (mismo stack). Guía: `docs/AGENTES.md`.
+- Plataforma propia `whatever/agentes/plataforma.js` (clase `Agente` con ciclo percibir→decidir→actuar, mensajes request/inform entre agentes, eventos del entorno, relojes de proactividad, bitácora). `index.js` registra los dos agentes y expone `notificar()`; lo llaman applications.controller (`postulacion_creada`, `etapa_cambiada`) y compatibilityService (`analisis_completado`). `server.js` llama `agentes.iniciar()`.
+- **Planificador de vacantes** (deliberativo, BDI): `planificador.js` + `deliberacion.js` (creencias, 4 metas con peso, 8 opciones, utilidad = Σ peso×brecha×aporte × éxito − costo). Acción autónoma: reintentar análisis atascados/fallidos (máx. 2 veces). El resto son recomendaciones. `redactor.js` usa Groq para la explicación (plantilla si no hay IA). No repite el plan si nada cambió (firma).
+- **Calibrador de criterios** (adaptativo): `calibrador.js` + `aprendizaje.js` (regresión logística SGD en línea sobre los 4 puntajes de la IA; aprende de decisiones finales seleccionado/rechazado; confiable con ≥ 30). Simulador de reclutador con preferencias ocultas; el admin aplica los pesos aprendidos a `evaluation_criteria`.
+- BD: `agent_events` y `agent_knowledge` (en schema.sql y creadas solas al arrancar con `ensureTables`). Candado `pg_try_advisory_lock` por agente para varias réplicas. Modelo: `model/agent.model.js`.
+- API `/api/v1/agentes` (ver docs). Página `view/src/pages/AgentsPage.jsx` (`/agentes`, menú "Agentes de IA"): tarjetas de los agentes, pestañas Planificador / Calibrador / Bitácora en vivo (consulta cada 2,5 s). Tarjeta del plan en Vacante → Ranking.
+- Env: `AGENTES_ACTIVOS`, `AGENTES_INTERVALO_PLANIFICADOR_MS` (60000), `AGENTES_INTERVALO_CALIBRADOR_MS` (20000); en `NODE_ENV=test` nunca se encienden los relojes. Métricas `sifce_agent_cycles_total`, `sifce_agent_actions_total`. Pruebas `whatever/tests/agentes.test.js` (14) → total 139 API + 25 microservicios.
 
 ## 11. Forma de trabajo y seguridad
 
