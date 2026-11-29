@@ -8,6 +8,7 @@ const metrics = require('./metrics');
 const microservicios = require('./microservicios');
 const companyModel = require('../../model/company.model.js');
 const mineriaService = require('./mineria/mineriaService');
+const agentes = require('../agentes');
 
 // Un proveedor de IA real podría devolver un valor fuera de rango; se acota a
 // 0-100 antes de enviarlo al microservicio, que rechaza puntajes inválidos.
@@ -80,6 +81,9 @@ async function runAnalysis({ applicationId }) {
       applicationId, companyId: application.company_id, vacancy, candidateProfile,
       skillsScore: result.skillsScore, overallScore,
     });
+
+    // Agentes de IA: hay un candidato nuevo listo para comparar.
+    agentes.notificar('analisis_completado', { empresaId: application.company_id, vacanteId: application.vacancy_id });
 
     return { success: true, overallScore };
   } catch (err) {

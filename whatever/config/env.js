@@ -72,6 +72,15 @@ module.exports = {
     timeoutMs: parseInt(process.env.MS_TIMEOUT_MS || '5000', 10),
   },
 
+  // --- Agentes de IA (whatever/agentes, docs/AGENTES.md) ---
+  // Cada cuánto actúa solo cada agente (proactividad). En pruebas no se
+  // encienden los relojes: las pruebas ejecutan los ciclos a mano.
+  agentes: {
+    activos: process.env.AGENTES_ACTIVOS !== 'false' && process.env.NODE_ENV !== 'test',
+    intervaloPlanificadorMs: parseInt(process.env.AGENTES_INTERVALO_PLANIFICADOR_MS || '60000', 10),
+    intervaloCalibradorMs: parseInt(process.env.AGENTES_INTERVALO_CALIBRADOR_MS || '20000', 10),
+  },
+
   // --- Verificación en dos pasos (OTP) al iniciar sesión ---
   otp: {
     // Desactivada por defecto por ahora (se activa más adelante con

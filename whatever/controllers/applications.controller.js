@@ -11,6 +11,7 @@ const compatibilityService = require('../services/compatibilityService');
 const { getProfileIdForUser } = require('./candidates.controller.js');
 const { logActivity } = require('../services/activityLogService');
 const metrics = require('../services/metrics');
+const agentes = require('../agentes');
 
 async function getVacancyOrThrow(vacancyId) {
   const vacancy = await vacancyModel.findById(vacancyId);
@@ -87,6 +88,8 @@ const applyToVacancy = asyncHandler(async (req, res) => {
 
   await logActivity({ userId: req.user.id, action: 'apply_to_vacancy', entityType: 'application', entityId: application.id });
   metrics.recordApplication();
+  // Agentes de IA: el Planificador vuelve a deliberar sobre esta vacante.
+  agentes.notificar('postulacion_creada', { empresaId: vacancy.company_id, vacanteId: vacancy.id });
 
   // RF09 - se dispara el análisis de IA en segundo plano (RNF-R1: no bloquea
   // la respuesta de la postulación; RNF-R3: el frontend consulta el estado
@@ -158,6 +161,9 @@ const updateApplicationStage = asyncHandler(async (req, res) => {
     userId: req.user.id, companyId: req.user.companyId, action: 'update_application_stage',
     entityType: 'application', entityId: req.params.id, metadata: { from: application.status, to: status },
   });
+  // Agentes de IA: el Calibrador aprende de las decisiones finales y el
+  // Planificador actualiza su plan para la vacante.
+  agentes.notificar('etapa_cambiada', { empresaId: req.user.companyId, vacanteId: application.vacancy_id, estado: status });
 
   view.ok(res, { id: req.params.id, status });
 });

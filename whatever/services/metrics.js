@@ -71,12 +71,28 @@ const microserviceRequests = new client.Counter({
   registers: [register],
 });
 
+// Agentes de IA (whatever/agentes): ciclos percibir-decidir-actuar de cada
+// agente y acciones que tomaron (reanalizar, recomendar, aprender...).
+const agentCycles = new client.Counter({
+  name: 'sifce_agent_cycles_total',
+  help: 'Ciclos percibir-decidir-actuar ejecutados por cada agente de IA',
+  labelNames: ['agent'],
+  registers: [register],
+});
+const agentActions = new client.Counter({
+  name: 'sifce_agent_actions_total',
+  help: 'Acciones tomadas por los agentes de IA, por agente y tipo de acción',
+  labelNames: ['agent', 'action'],
+  registers: [register],
+});
+
 // Los contadores con etiquetas no existen hasta su primer evento, y Prometheus
 // necesita un valor "antes" para calcular cuánto aumentaron. Se crean en 0
 // para que el primer login fallido o el primer análisis sí se cuenten (y las
 // gráficas muestren 0 en vez de "sin datos").
 ['success', 'invalid', 'locked', 'inactive'].forEach((result) => logins.inc({ result }, 0));
 ['completed', 'failed'].forEach((result) => aiAnalyses.inc({ provider: aiProvider.name, result }, 0));
+['planificador', 'calibrador'].forEach((agent) => agentCycles.inc({ agent }, 0));
 ['compatibilidad', 'validador-cv'].forEach((service) =>
   ['remote', 'fallback', 'local'].forEach((mode) => microserviceRequests.inc({ service, mode }, 0))
 );
@@ -126,4 +142,6 @@ module.exports = {
   startAiTimer: () => aiDuration.startTimer({ provider: aiProvider.name }),
   recordAiAnalysis: (result) => aiAnalyses.inc({ provider: aiProvider.name, result }),
   recordMicroservice: (service, mode) => microserviceRequests.inc({ service, mode }),
+  recordAgentCycle: (agent) => agentCycles.inc({ agent }),
+  recordAgentAction: (agent, action) => agentActions.inc({ agent, action }),
 };

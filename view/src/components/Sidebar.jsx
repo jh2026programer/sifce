@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   IconDashboard, IconBuilding, IconUsers, IconBriefcase, IconFile,
-  IconChart, IconSliders, IconLayers, IconLink, IconCompass, IconArrowSwitch, IconTrendingUp,
+  IconChart, IconSliders, IconLayers, IconLink, IconCompass, IconArrowSwitch, IconTrendingUp, IconCpu,
 } from './Icons.jsx';
 
 function Item({ to, icon, children }) {
@@ -28,6 +28,7 @@ export default function Sidebar() {
           <Item to="/superadmin/companies" icon={<IconBuilding size={17} />}>Empresas</Item>
           <Item to="/superadmin/users" icon={<IconUsers size={17} />}>Usuarios</Item>
           <Item to="/mineria" icon={<IconTrendingUp size={17} />}>Minería de datos</Item>
+          <Item to="/agentes" icon={<IconCpu size={17} />}>Agentes de IA</Item>
         </>
       )}
 
@@ -47,6 +48,7 @@ export default function Sidebar() {
           <Item to="/vacancies" icon={<IconBriefcase size={17} />}>Vacantes</Item>
           <Item to="/reports" icon={<IconChart size={17} />}>Reportes</Item>
           <Item to="/mineria" icon={<IconTrendingUp size={17} />}>Minería de datos</Item>
+          <Item to="/agentes" icon={<IconCpu size={17} />}>Agentes de IA</Item>
         </>
       )}
 

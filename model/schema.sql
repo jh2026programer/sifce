@@ -316,4 +316,31 @@ CREATE INDEX idx_logs_company ON activity_logs(company_id);
 CREATE INDEX idx_logs_user ON activity_logs(user_id);
 CREATE INDEX idx_logs_created ON activity_logs(created_at);
 
+-- ----------------------------------------------------------------------------
+-- Agentes de IA (whatever/agentes, docs/AGENTES.md)
+-- agent_events: bitácora de lo que cada agente percibe, decide, hace y se dice.
+-- agent_knowledge: memoria de cada agente por empresa (planes, lo aprendido).
+-- Si la base es anterior, la API las crea sola al arrancar (agent.model.js).
+-- ----------------------------------------------------------------------------
+CREATE TABLE agent_events (
+    id          BIGSERIAL PRIMARY KEY,
+    agent       VARCHAR(40) NOT NULL,          -- planificador | calibrador | plataforma
+    company_id  UUID REFERENCES companies(id) ON DELETE CASCADE,
+    vacancy_id  UUID REFERENCES vacancies(id) ON DELETE CASCADE,
+    kind        VARCHAR(20) NOT NULL,          -- percepcion | deliberacion | accion | mensaje | aprendizaje | error
+    summary     TEXT NOT NULL,
+    data        JSONB,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_agent_events_company ON agent_events(company_id, id);
+
+CREATE TABLE agent_knowledge (
+    agent       VARCHAR(40) NOT NULL,
+    company_id  UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    key         VARCHAR(80) NOT NULL,          -- "modelo" (Calibrador), "plan:<vacante>" (Planificador)
+    value       JSONB NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (agent, company_id, key)
+);
+
 COMMIT;
